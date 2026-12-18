@@ -44,3 +44,15 @@ def health():
 
 
 app.include_router(router)
+
+@app.on_event("startup")
+def startup():
+    Base.metadata.create_all(bind=engine)
+    if os.getenv("AUTO_SEED", "").lower() in ("1", "true", "yes"):
+        from sqlalchemy import select
+        from .db import SessionLocal
+        from .models import User
+        with SessionLocal() as db:
+            if db.scalar(select(User.id).limit(1)) is None:
+                from .seed import seed
+                seed(db)
